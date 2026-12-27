@@ -2,6 +2,7 @@ package gg.knockoff.game;
 
 import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent;
 import gg.crystalized.lobby.*;
+import io.papermc.paper.block.TileStateInventoryHolder;
 import io.papermc.paper.event.block.VaultChangeStateEvent;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
@@ -19,6 +20,7 @@ import org.bukkit.block.data.type.Vault;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.FluidLevelChangeEvent;
 import org.bukkit.event.entity.*;
@@ -284,6 +286,7 @@ public class PlayerListener implements Listener {
 						if (GameManager.state == GameState.GAME && player.isOnline()) {
 							knockoff.getInstance().gameManager.spawnSpawnPlatformAndTP(List.of(player.getName()), 4 * 20, false);
 								player.setGameMode(GameMode.SURVIVAL);
+								GameManager.giveMissingTeamBlocks(player);
 								pd.setDeathtimer(0);
 								pd.isPlayerDead = false;
 								//CustomPlayerNametags.CustomPlayerNametags(player);
@@ -435,6 +438,15 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void OnPlayerItemInteract(PlayerInteractEvent event) {
 		Player player = event.getPlayer();
+		Block clickedBlock = event.getClickedBlock();
+		if (knockoff.getInstance().gameManager != null
+				&& event.getAction() == Action.RIGHT_CLICK_BLOCK
+				&& clickedBlock != null
+				&& (clickedBlock.getState() instanceof TileStateInventoryHolder
+						|| clickedBlock.getType() == Material.ENDER_CHEST)) {
+			event.setCancelled(true);
+			return;
+		}
 		if (knockoff.getInstance().gameManager != null && player.getGameMode() == GameMode.ADVENTURE && event.getClickedBlock() != null) {
 			event.setCancelled(true);
 			return;

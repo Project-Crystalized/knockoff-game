@@ -868,34 +868,55 @@ public class GameManager { //I honestly think this entire class could be optimis
 
     public static void GiveTeamItems(Player player) {
         TeamData td = TeamData.get_team_data(Teams.GetPlayerTeam(player));
-        //sets to the block to match the team material now. So that transition is less noticable.
-        ItemStack item = new ItemStack(td.blockMaterial, 64);
-        ItemMeta im = item.getItemMeta();
         PlayerInventory inv = player.getInventory();
 
         //for debugging
         //Bukkit.getLogger().log(Level.INFO, "[GAMEMANAGER] Player " + player.getName() + "Is in Team " + Teams.GetPlayerTeam(player));
 
         if (!Teams.GetPlayerTeam(player).equals("spectator")) {
-            //TeamData td = TeamData.get_team_data(Teams.GetPlayerTeam(player));
-            im.setItemModel(td.item_model);
+            //sets to the block to match the team material now. So that transition is less noticable.
             inv.setChestplate(colorArmor(td.color, new ItemStack(Material.LEATHER_CHESTPLATE)));
             inv.setLeggings(colorArmor(td.color, new ItemStack(Material.LEATHER_LEGGINGS)));
             inv.setBoots(colorArmor(td.color, new ItemStack(Material.LEATHER_BOOTS)));
-
-            im.itemName(translatable("crystalized.item.nexusblock.name"));
-            List<Component> lore = new ArrayList<>();
-            lore.add(translatable("crystalized.item.nexusblock.desc").color(DARK_GRAY));
-            lore.add(translatable("crystalized.item.nexusblock.desc2").color(DARK_GRAY));
-            im.lore(lore);
-            PersistentDataContainer pdc = im.getPersistentDataContainer();
-            pdc.set(new NamespacedKey("knockoff", "iscrystal"), PersistentDataType.BOOLEAN, true);
-            Directional placedAs = (Directional) td.blockMaterial.createBlockData();
-            placedAs.setFacing(td.facing);
-            ((BlockDataMeta) im).setBlockData(placedAs);
-            item.setItemMeta(im);
-            player.getInventory().addItem(item);
+            player.getInventory().addItem(createTeamBlock(td));
         }
+    }
+
+    private static ItemStack createTeamBlock(TeamData td) {
+        ItemStack item = new ItemStack(td.blockMaterial, 64);
+        ItemMeta im = item.getItemMeta();
+        im.setItemModel(td.item_model);
+        im.itemName(translatable("crystalized.item.nexusblock.name"));
+        List<Component> lore = new ArrayList<>();
+        lore.add(translatable("crystalized.item.nexusblock.desc").color(DARK_GRAY));
+        lore.add(translatable("crystalized.item.nexusblock.desc2").color(DARK_GRAY));
+        im.lore(lore);
+        PersistentDataContainer pdc = im.getPersistentDataContainer();
+        pdc.set(new NamespacedKey("knockoff", "iscrystal"), PersistentDataType.BOOLEAN, true);
+        Directional placedAs = (Directional) td.blockMaterial.createBlockData();
+        placedAs.setFacing(td.facing);
+        ((BlockDataMeta) im).setBlockData(placedAs);
+        item.setItemMeta(im);
+        return item;
+    }
+
+    // Self-heal: if a player lost their team blocks (e.g. placed into a container), give a fresh stack on respawn.
+    public static void giveMissingTeamBlocks(Player player) {
+        String team = Teams.GetPlayerTeam(player);
+        if (team == null || team.equals("spectator")) {
+            return;
+        }
+        TeamData td = TeamData.get_team_data(team);
+        if (td == null) {
+            return;
+        }
+        ItemStack teamBlock = createTeamBlock(td);
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item != null && item.isSimilar(teamBlock)) {
+                return;
+            }
+        }
+        player.getInventory().addItem(teamBlock);
     }
 
     private static ItemStack colorArmor(Color c, ItemStack i) {

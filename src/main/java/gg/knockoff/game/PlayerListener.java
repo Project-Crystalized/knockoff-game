@@ -49,6 +49,7 @@ public class PlayerListener implements Listener {
 	@EventHandler
 	public void PlayerDisconnectMessage(PlayerQuitEvent event) {
 		event.quitMessage(Component.text(""));
+		event.getPlayer().getPersistentDataContainer().remove(Teams.TEAM_KEY);
 	}
 
 	@EventHandler
@@ -60,6 +61,8 @@ public class PlayerListener implements Listener {
 		p.clearActivePotionEffects();
 		GameManager.unsetSpectator(p);
 		if (knockoff.getInstance().gameManager == null) {
+			//No game is running, so make sure no stale team is left on the player
+			p.getPersistentDataContainer().remove(Teams.TEAM_KEY);
 			//teleports at the spawn area in the waiting/source world
 			p.teleport(knockoff.getInstance().mapdata.get_que_spawn(knockoff.getInstance().getSourceWorld()));
 			p.getInventory().clear();

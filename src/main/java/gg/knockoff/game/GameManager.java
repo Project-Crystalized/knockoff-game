@@ -320,6 +320,7 @@ public class GameManager { //I honestly think this entire class could be optimis
     }
 
     public static void setSpectator(Player p){
+        p.getPersistentDataContainer().remove(Teams.TEAM_KEY);
         p.addPotionEffect(new PotionEffect(PotionEffectType.HUNGER, PotionEffect.INFINITE_DURATION, 0, false, false, true));
         p.setGameMode(GameMode.ADVENTURE);
         p.getInventory().clear();
@@ -753,6 +754,7 @@ public class GameManager { //I honestly think this entire class could be optimis
         //gets where it should spawn the player in the source world
         Location queueSpawn = plugin.mapdata.get_que_spawn(sourceWorld);
         for (Player p : Bukkit.getOnlinePlayers()) {
+            p.getPersistentDataContainer().remove(Teams.TEAM_KEY);
             //Removes nametags/passengers befor teleporting to the game dimension as teleportation can't happen if it has any to another dimension
             for (Entity passenger : new ArrayList<>(p.getPassengers())) {
                 p.removePassenger(passenger);

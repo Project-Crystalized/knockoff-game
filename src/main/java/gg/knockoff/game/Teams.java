@@ -10,6 +10,7 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
@@ -23,6 +24,9 @@ import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 
 public class Teams {
+
+	// PDC key read by Crystalized Essentials to know which team a player is on
+	public static final NamespacedKey TEAM_KEY = new NamespacedKey("crystalized", "team");
 
 	public static List<String> spectator = new ArrayList<>();
 	public static List<String> blue = new ArrayList<>();
@@ -385,7 +389,16 @@ public class Teams {
 	}
 
 	public static void SetPlayerDisplayNames(Player player) {
-		TeamData td = TeamData.get_team_data(Teams.GetPlayerTeam(player));
+		String team = Teams.GetPlayerTeam(player);
+		if (team != null && !team.equals("spectator")) {
+			player.getPersistentDataContainer().set(TEAM_KEY, PersistentDataType.STRING, team);
+		} else {
+			player.getPersistentDataContainer().remove(TEAM_KEY);
+		}
+		TeamData td = TeamData.get_team_data(team);
+		if (td == null) {
+			return;
+		}
 		player.displayName(text(td.symbol).append(text(player.getName()).color(TextColor.color(td.color.asRGB()))));
 	}
 }
